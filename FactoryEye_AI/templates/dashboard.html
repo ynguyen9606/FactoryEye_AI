@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · FactoryEye AI{% endblock %}
+{% block top_title %}{{ t('system_overview') }}{% endblock %}
+{% block content %}
+{% if not model_ready %}<div class="alert alert-warning border-0"><i class="bi bi-exclamation-triangle me-2"></i><b>Model chưa sẵn sàng:</b> {{ model_error }}</div>{% endif %}
+
+<!-- HÀNG 1: 4 THẺ KPI + QUY TRÌNH KIỂM TRA -->
+<div class="row g-3 mb-3 align-items-stretch">
+  <div class="col-xl-9">
+    <div class="row g-3 h-100">
+      <div class="col-6 col-md-3">
+        <div class="kpi-tile kpi-blue h-100">
+          <div class="kpi-icon"><i class="bi bi-box-seam"></i></div>
+          <div>
+            <div class="kpi-label">{{ t('total_products') }}</div>
+            <div class="kpi-val">{{ stats.total_products }}</div>
+            <div class="kpi-sub">{{ stats.sessions_count }} {{ t('sessions_count') }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="kpi-tile kpi-green h-100">
+          <div class="kpi-icon"><i class="bi bi-check-lg"></i></div>
+          <div>
+            <div class="kpi-label">{{ t('passed_quality') }}</div>
+            <div class="kpi-val text-success">{{ stats.total_good }} <small>({{ stats.good_rate }}%)</small></div>
+            <div class="kpi-sub">{{ t('fresh_products') }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="kpi-tile kpi-red h-100">
+          <div class="kpi-icon"><i class="bi bi-x-lg"></i></div>
+          <div>
+            <div class="kpi-label">{{ t('failed_quality') }}</div>
+            <div class="kpi-val text-danger">{{ stats.total_bad }} <small>({{ stats.bad_rate }}%)</small></div>
+            <div class="kpi-sub">{{ t('unknown_label') }}: {{ stats.total_unknown }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="kpi-tile kpi-purple h-100">
+          <div class="kpi-icon"><i class="bi bi-clock"></i></div>
+          <div>
+            <div class="kpi-label">{{ t('last_check') }}</div>
+            <div class="kpi-val" style="font-size:17px">{{ stats.last_time }}</div>
+            <div class="kpi-sub">{{ t('sqlite_real') }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-3 d-none d-md-block">
+    <div class="panel-card h-100 d-flex flex-column justify-content-between p-3">
+      <div>
+        <div class="fw-bold small mb-2"><i class="bi bi-diagram-3 text-green me-1"></i> {{ t('workflow') }}</div>
+        <div class="mini-steps">
+          <div><span class="badge bg-success-subtle text-success me-1">01</span> {{ t('step_1') }}</div>
+          <div><span class="badge bg-success-subtle text-success me-1">02</span> {{ t('step_2') }}</div>
+          <div><span class="badge bg-success-subtle text-success me-1">03</span> {{ t('step_3') }}</div>
+        </div>
+      </div>
+      {% if current_role in ('sysadmin', 'company_admin', 'qc_staff') %}
+      <a class="btn btn-green btn-sm w-100 mt-2 d-none d-md-inline-flex" href="{{ url_for('inspect_video') }}"><i class="bi bi-play-fill me-1"></i> {{ t('start_new_check') }}</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- HÀNG 2: GIÁM SÁT TRỰC TIẾP (DESKTOP) + THỐNG KÊ CHẤT LƯỢNG -->
+<div class="row g-3 mb-3 align-items-stretch">
+  <div class="col-lg-7 d-none d-md-block">
+    <div class="panel-card h-100 d-flex flex-column">
+      <div class="panel-heading mb-2">
+        <div class="d-flex align-items-center gap-2"><i class="bi bi-camera-video text-green"></i><h5 class="mb-0">{{ t('live_monitor') }}</h5><span id="dashCamBadge" class="badge bg-secondary-subtle text-secondary">Off</span></div>
+        {% if current_role in ('sysadmin', 'company_admin', 'qc_staff') %}
+        <a href="{{ url_for('camera') }}" class="small text-green text-decoration-none">Mở rộng <i class="bi bi-arrows-fullscreen"></i></a>
+        {% endif %}
+      </div>
+      <div id="camStage" class="cam-stage flex-grow-1" data-roi="{{ default_roi }}" style="min-height:220px">
+        <div class="cam-frame">
+          <video id="camVideo" autoplay playsinline muted style="max-height:270px"></video>
+          <canvas id="camOverlay"></canvas>
+        </div>
+        <div id="camPlaceholder" class="text-center text-white-50 p-3" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
+          <i class="bi bi-camera-video-off fs-2"></i>
+          <div class="small mt-1">{% if current_role in ('sysadmin', 'company_admin', 'qc_staff') %}Nhấn “Bắt đầu” để giám sát trực tiếp{% else %}Chế độ giám sát chỉ xem{% endif %}</div>
+        </div>
+      </div>
+      {% if current_role in ('sysadmin', 'company_admin', 'qc_staff') %}
+      <div class="d-flex flex-wrap gap-2 mt-2 align-items-center">
+        <button class="btn btn-green btn-sm" id="camStartBtn" {% if not model_ready %}disabled{% endif %}><i class="bi bi-play-fill"></i> Bắt đầu</button>
+        <button class="btn btn-outline-danger btn-sm d-none" id="camStopBtn"><i class="bi bi-stop-fill"></i> Dừng</button>
+        <button class="btn btn-outline-secondary btn-sm" id="camSaveBtn" disabled><i class="bi bi-camera"></i> Chụp ảnh</button>
+        <span class="ms-auto small text-secondary" id="camFps">—</span>
+        <select class="d-none" id="camSelect"><option value=""></option></select>
+        <span class="d-none" id="camStatusText"></span><span class="d-none" id="camCount"></span><span class="d-none" id="camGood"></span><span class="d-none" id="camBad"></span><span class="d-none" id="camStatus"></span><div class="d-none" id="camList"></div>
+      </div>
+      <div id="camError" class="alert alert-danger mt-2 mb-0 py-1 small d-none"></div>
+      <div id="camSaved" class="alert alert-success mt-2 mb-0 py-1 small d-none"></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="panel-card h-100">
+      <div class="panel-heading mb-2"><div><h5><i class="bi bi-pie-chart text-green me-1"></i>{{ t('quality_stats') }}</h5></div></div>
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <div style="width:125px;height:125px;position:relative;flex-shrink:0">
+          <canvas id="qualityChart"></canvas>
+          <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none">
+            <b class="fs-5">{{ stats.total_products }}</b><small class="text-secondary" style="font-size:9px">Sản phẩm</small>
+          </div>
+        </div>
+        <div class="small flex-grow-1">
+          <div class="mb-2"><span class="d-inline-block rounded-circle bg-success me-1" style="width:8px;height:8px"></span>Đạt chất lượng<div class="fw-bold">{{ stats.total_good }} ({{ stats.good_rate }}%)</div></div>
+          <div><span class="d-inline-block rounded-circle bg-danger me-1" style="width:8px;height:8px"></span>Không đạt<div class="fw-bold">{{ stats.total_bad }} ({{ stats.bad_rate }}%)</div></div>
+        </div>
+      </div>
+      <div class="fw-bold small mb-2">{{ t('by_fruit') }}</div>
+      {% set max_f = (stats.by_fruit.values()|max) if stats.by_fruit else 1 %}
+      {% for fname, fcount in stats.by_fruit.items() %}
+      <div class="d-flex align-items-center gap-2 mb-2 small">
+        <span style="width:65px">{{ fname }}</span>
+        <div class="progress flex-grow-1" style="height:7px"><div class="progress-bar bg-success" style="width:{{ ((fcount / (max_f or 1)) * 100)|round }}%"></div></div>
+        <b style="width:36px;text-align:right">{{ fcount }}</b>
+      </div>
+      {% else %}
+      <div class="small text-secondary">Chưa có thống kê theo loại quả.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- HÀNG 3: LỊCH SỬ GẦN ĐÂY + BIỂU ĐỒ XU HƯỚNG -->
+<div class="row g-3 align-items-stretch">
+  <div class="col-lg-7">
+    <div class="panel-card h-100">
+      <div class="panel-heading mb-2"><div><h5><i class="bi bi-clock-history text-green me-1"></i>{{ t('recent_history') }}</h5></div><a href="{{ url_for('history_page') }}" class="small text-green text-decoration-none">{{ t('view_all') }} →</a></div>
+      {% if recent %}
+      <div class="table-responsive"><table class="table align-middle custom-table">
+        <thead><tr><th>STT</th><th>Thời gian</th><th>Sản phẩm</th><th>Kết quả</th><th>Số SP</th><th>Hành động</th></tr></thead>
+        <tbody>
+          {% for item in recent %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td class="small">{{ item.time }}</td>
+            <td class="fw-semibold">{{ item.main_label }}</td>
+            <td><span class="status-pill {{ 'success' if item.status == 'Đạt' else 'danger' }}">{{ item.status }}</span></td>
+            <td>{{ item.count }}</td>
+            <td><a href="{{ url_for('history_page', q=item.id) }}" class="btn btn-sm btn-light"><i class="bi bi-eye"></i> Xem</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+      {% else %}<div class="empty-state py-4"><i class="bi bi-inbox"></i><b>Chưa có lịch sử</b></div>{% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="panel-card h-100">
+      <div class="panel-heading mb-2"><div><h5><i class="bi bi-graph-up text-green me-1"></i>{{ t('trend_chart') }}</h5></div></div>
+      <div style="height:210px"><canvas id="trendChart"></canvas></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if current_role in ('sysadmin', 'company_admin', 'qc_staff') %}
+<script src="{{ url_for('static', filename='js/camera.js') }}?v=6"></script>
+{% endif %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const qEl = document.getElementById('qualityChart');
+  if (qEl) new Chart(qEl, {
+    type: 'doughnut',
+    data: { labels: ['Đạt', 'Không đạt', 'Chưa rõ'], datasets: [{ data: [{{ stats.total_good }}, {{ stats.total_bad }}, {{ stats.total_unknown }}], backgroundColor: ['#16a477', '#f06b6b', '#f2b705'], borderWidth: 0 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '74%', plugins: { legend: { display: false } } }
+  });
+  const recent = {{ recent|tojson }}.slice().reverse();
+  const tEl = document.getElementById('trendChart');
+  if (tEl) new Chart(tEl, {
+    type: 'line',
+    data: {
+      labels: recent.map(x => x.time.split(' ')[1] || x.id),
+      datasets: [
+        { label: 'Đạt chất lượng', data: recent.map(x => x.good || 0), borderColor: '#16a477', backgroundColor: 'rgba(22,164,119,0.12)', fill: true, tension: .35 },
+        { label: 'Không đạt', data: recent.map(x => x.bad || 0), borderColor: '#e62323', backgroundColor: 'rgba(230,35,35,0.08)', fill: true, tension: .35 }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Tài khoản &amp; Phân quyền · FactoryEye AI{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><span class="eyebrow text-green">ACCESS CONTROL</span><h1>Doanh nghiệp, Tài khoản &amp; Phân quyền</h1><p>Cách ly dữ liệu theo doanh nghiệp và phân quyền chặt tại backend.</p></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-5">
+    {% if my_role == 'sysadmin' %}
+    <div class="panel-card mb-3">
+      <div class="panel-heading"><div><h5>Tạo doanh nghiệp mới</h5></div></div>
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="create_company">
+        <div class="row g-2 mb-2">
+          <div class="col-5"><input class="form-control" name="code" placeholder="Mã (vd: cty_a)" required></div>
+          <div class="col-7"><input class="form-control" name="name" placeholder="Tên doanh nghiệp" required></div>
+        </div>
+        <button class="btn btn-outline-green btn-sm w-100" type="submit">Thêm doanh nghiệp</button>
+      </form>
+    </div>
+    {% endif %}
+
+    <div class="panel-card">
+      <div class="panel-heading"><div><h5>Thêm tài khoản mới</h5></div></div>
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="create">
+        {% if my_role == 'sysadmin' %}
+        <div class="mb-2"><label class="form-label">Doanh nghiệp</label><select class="form-select" name="company_code">{% for c in companies %}<option value="{{ c.code }}">{{ c.name }} ({{ c.code }})</option>{% endfor %}</select></div>
+        {% endif %}
+        <div class="mb-2"><label class="form-label">Tên đăng nhập</label><input class="form-control" name="username" minlength="3" required></div>
+        <div class="mb-2"><label class="form-label">Mật khẩu</label><input class="form-control" type="password" name="password" minlength="8" required placeholder="Tối thiểu 8 ký tự (chữ + số)"></div>
+        <div class="mb-3"><label class="form-label">Vai trò</label>
+          <select class="form-select" name="role">
+            <option value="supervisor">Người giám sát (Chỉ xem Dashboard &amp; Báo cáo)</option>
+            <option value="qc_staff">Nhân viên kiểm soát chất lượng (Camera/Video)</option>
+            {% if my_role == 'sysadmin' %}
+            <option value="company_admin">Quản lý doanh nghiệp</option>
+            <option value="sysadmin">Quản trị hệ thống</option>
+            {% endif %}
+          </select>
+        </div>
+        <button class="btn btn-green w-100" type="submit">Tạo tài khoản</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="panel-card">
+      <div class="panel-heading"><div><h5>Danh sách tài khoản</h5><p>{{ users|length }} tài khoản</p></div></div>
+      <div class="table-responsive">
+        <table class="table align-middle custom-table">
+          <thead><tr><th>Doanh nghiệp</th><th>Tài khoản</th><th>Vai trò</th><th>2FA</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+          <tbody>
+            {% for u in users %}
+            <tr>
+              <td><code>{{ u.company_code }}</code></td>
+              <td class="fw-semibold">{{ u.username }}</td>
+              <td><span class="badge bg-secondary">{{ role_labels.get(u.role, u.role) }}</span></td>
+              <td>{{ 'Bật' if u.mfa_enabled else 'Tắt' }}</td>
+              <td><span class="status-pill {{ 'success' if u.active else 'danger' }}">{{ 'Hoạt động' if u.active else 'Đã khóa' }}</span></td>
+              <td class="d-flex gap-1">
+                {% if u.username != session.get('username') %}
+                <form method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="toggle"><input type="hidden" name="username" value="{{ u.username }}"><button class="btn btn-sm btn-outline-secondary" type="submit">{{ 'Khóa' if u.active else 'Mở' }}</button></form>
+                <form method="POST" onsubmit="return confirm('Xóa tài khoản {{ u.username }}?');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="username" value="{{ u.username }}"><button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash"></i></button></form>
+                {% else %}<span class="small text-secondary">Hiện tại</span>{% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

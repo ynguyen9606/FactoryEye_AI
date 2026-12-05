@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Cảnh báo hệ thống · FactoryEye AI{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><span class="eyebrow text-green">ALERTS &amp; NOTIFICATIONS</span><h1>{{ t('alerts_title') }}</h1></div>
+  <form method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="read_all">
+    <button class="btn btn-outline-green btn-sm" type="submit"><i class="bi bi-check2-all me-1"></i>{{ t('mark_all_read') }}</button>
+  </form>
+</div>
+
+<div class="panel-card mb-3">
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('alerts_page') }}" class="btn btn-sm {{ 'btn-green' if not level_filter else 'btn-outline-secondary' }}">Tất cả</a>
+    <a href="{{ url_for('alerts_page', level='danger') }}" class="btn btn-sm {{ 'btn-danger' if level_filter == 'danger' else 'btn-outline-secondary' }}">Nghiêm trọng</a>
+    <a href="{{ url_for('alerts_page', level='warning') }}" class="btn btn-sm {{ 'btn-warning' if level_filter == 'warning' else 'btn-outline-secondary' }}">Cảnh báo</a>
+    <a href="{{ url_for('alerts_page', level='info') }}" class="btn btn-sm {{ 'btn-info' if level_filter == 'info' else 'btn-outline-secondary' }}">Thông tin</a>
+  </div>
+</div>
+
+<div class="panel-card">
+  {% if alerts %}
+  {% for a in alerts %}
+  <div class="d-flex justify-content-between align-items-center gap-2 py-3 border-bottom flex-wrap">
+    <div style="min-width:0;flex:1 1 200px">
+      <span class="badge {{ 'bg-danger' if a.level == 'danger' else ('bg-warning text-dark' if a.level == 'warning' else 'bg-info text-dark') }} me-1">{{ a.level|upper }}</span>
+      <b>{{ a.title }}</b>
+      {% if not a.is_read %}<span class="badge bg-success ms-1">Mới</span>{% endif %}
+      <div class="small text-secondary mt-1">{{ a.message }} · <span class="text-muted">{{ a.created_at }}</span></div>
+    </div>
+    {% if not a.is_read %}
+    <form method="POST" class="flex-shrink-0">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="read_one">
+      <input type="hidden" name="alert_id" value="{{ a.id }}">
+      <button class="btn btn-sm btn-light text-nowrap" type="submit">{{ t('mark_read') }}</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endfor %}
+  {% else %}<div class="empty-state"><i class="bi bi-bell-slash"></i><b>Không có cảnh báo</b></div>{% endif %}
+</div>
+{% endblock %}

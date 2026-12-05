@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Cài đặt hệ thống · FactoryEye AI{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><span class="eyebrow text-green">SYSTEM SETTINGS</span><h1>Cài đặt hệ thống</h1><p>Cấu hình doanh nghiệp, ngưỡng cảnh báo, vùng nhận diện và sao lưu dữ liệu.</p></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="panel-card">
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="save">
+        <div class="mb-3"><label class="form-label">Tên doanh nghiệp</label><input class="form-control" name="company_name" value="{{ cfg.company_name }}" required></div>
+        <div class="row g-2 mb-3">
+          <div class="col-md-6"><label class="form-label">Ngưỡng cảnh báo tỷ lệ hỏng (%)</label><input class="form-control" type="number" min="1" max="100" name="alert_defect_threshold" value="{{ cfg.alert_defect_threshold }}"></div>
+          <div class="col-md-6"><label class="form-label">Thời gian lưu giữ dữ liệu (ngày)</label><input class="form-control" type="number" min="1" max="3650" name="retention_days" value="{{ cfg.retention_days }}"></div>
+        </div>
+        <div class="mb-3"><label class="form-label">Vùng nhận diện camera mặc định (trái,trên,phải,dưới)</label><input class="form-control" name="camera_roi" value="{{ cfg.camera_roi }}"></div>
+        <div class="row g-2 mb-3">
+          <div class="col-md-6"><label class="form-label">Trục vạch đếm</label><select class="form-select" name="line_axis"><option value="auto" {% if cfg.line_axis == 'auto' %}selected{% endif %}>Tự động</option><option value="x" {% if cfg.line_axis == 'x' %}selected{% endif %}>Đứng (X)</option><option value="y" {% if cfg.line_axis == 'y' %}selected{% endif %}>Ngang (Y)</option></select></div>
+          <div class="col-md-6"><label class="form-label">Vị trí vạch (%)</label><input class="form-control" type="number" min="10" max="90" name="line_position" value="{{ cfg.line_position }}"></div>
+        </div>
+        <button class="btn btn-green" type="submit">Lưu cài đặt</button>
+      </form>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="panel-card">
+      <div class="panel-heading"><div><h5>Sao lưu cơ sở dữ liệu</h5><p>Tải bản sao SQLite chứa tài khoản, lịch sử, cảnh báo và audit log</p></div></div>
+      {% if current_role == 'sysadmin' %}
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="backup_db">
+        <button class="btn btn-outline-green w-100" type="submit"><i class="bi bi-download me-1"></i>Tải file sao lưu (.db)</button>
+      </form>
+      {% else %}<div class="small text-secondary">Chỉ Quản trị hệ thống mới được tải bản sao SQLite.</div>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

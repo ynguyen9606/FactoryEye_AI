@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Xác thực hai yếu tố · FactoryEye AI{% endblock %}
+{% block auth_content %}
+<div class="min-vh-100 d-flex align-items-center justify-content-center p-3">
+  <div class="panel-card" style="width:min(430px, 100%)">
+    <div class="form-icon"><i class="bi bi-shield-lock"></i></div>
+    <span class="eyebrow text-green">TWO-FACTOR AUTHENTICATION</span>
+    <h3 class="fw-bold mt-1">Xác thực hai yếu tố</h3>
+    <p class="text-secondary small">Tài khoản <b>{{ username }}</b> ({{ company_code }}) yêu cầu mã xác thực 6 số (hiệu lực trong 5 phút).</p>
+    {% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<div class="alert alert-{{ category }} py-2 small">{{ message }}</div>{% endfor %}{% endwith %}
+
+    <form method="POST" id="twoFaForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="mb-3">
+        <label class="form-label">Mã xác thực 6 số (hỗ trợ dán)</label>
+        <input class="form-control text-center fs-4" id="otpInput" name="otp" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" autofocus>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Hoặc nhập mã khôi phục dùng một lần</label>
+        <input class="form-control" name="recovery_code" placeholder="XXXX-XXXX">
+      </div>
+      <button class="btn btn-green w-100 py-2 mb-2" type="submit">Xác nhận</button>
+      <a href="{{ url_for('login') }}" class="btn btn-outline-secondary w-100">Quay lại trang đăng nhập</a>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const otp = document.getElementById('otpInput');
+  if (!otp) return;
+  otp.addEventListener('input', () => {
+    otp.value = otp.value.replace(/\D/g, '').slice(0, 6);
+  });
+  otp.addEventListener('paste', e => {
+    const pasted = (e.clipboardData || window.clipboardData).getData('text');
+    const digits = pasted.replace(/\D/g, '').slice(0, 6);
+    if (digits) {
+      e.preventDefault();
+      otp.value = digits;
+    }
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,149 @@
+{% extends "base.html" %}{% block title %}Kiểm tra video · FruitQC AI{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><span class="eyebrow text-green">VIDEO INSPECTION</span>
+    <h1>Kiểm tra bằng video</h1>
+    <p>Tải video băng chuyền lên để AI nhận diện, phân loại tươi/hỏng và đếm sản phẩm khi đi qua vạch.</p>
+  </div><span class="model-chip"><span class="live-dot"></span> YOLO + MOBILENET {% if model_ready %}READY{% else %}NOT
+    READY{% endif %}</span>
+</div>
+{% if not model_ready %}<div class="alert alert-warning border-0">{{ model_error }}</div>{% endif %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="panel-card">
+      <div class="panel-heading">
+        <div>
+          <h5><i class="bi bi-camera-video text-green me-2"></i>Tải video sản phẩm</h5>
+          <p>Hỗ trợ MP4, MOV, AVI, MKV · tối đa 300 MB</p>
+        </div>
+      </div>
+      <div class="upload-zone text-center p-4" id="videoDropZone">
+        <input type="file" id="videoInput" accept="video/*,.mp4,.mov,.avi,.mkv" hidden>
+        <div id="videoPlaceholder">
+          <div class="upload-icon"><i class="bi bi-film"></i></div>
+          <h5>Chọn video để kiểm tra</h5>
+          <p>Kéo thả video vào đây hoặc chọn từ thiết bị</p><button type="button" class="btn btn-outline-green"
+            id="chooseVideoBtn">Chọn video</button>
+        </div>
+        <div id="videoPreviewWrap" class="d-none"><div class="video-stage"><video id="videoPreview" controls playsinline class="w-100 rounded"
+            style="max-height:360px"></video><div id="previewLine" class="preview-line d-none"></div></div>
+          <div class="small text-secondary mt-1">Vạch vàng trên video là vị trí vạch đếm sẽ dùng khi phân tích.</div>
+          <div class="small text-secondary mt-2" id="videoName"></div><button class="btn btn-sm btn-light mt-2"
+            id="changeVideoBtn" type="button">Đổi video</button>
+        </div>
+      </div>
+      <div class="row g-2 mt-3 align-items-end" id="lineSettings">
+        <div class="col-sm-5">
+          <label class="form-label small text-secondary mb-1" for="lineAxis">Vạch đếm / hướng chuyển động</label>
+          <select class="form-select form-select-sm" id="lineAxis">
+            <option value="auto" selected>Tự động</option>
+            <option value="x">Sản phẩm đi ngang (vạch đứng)</option>
+            <option value="y">Sản phẩm đi dọc (vạch ngang)</option>
+          </select>
+        </div>
+        <div class="col-sm-3">
+          <label class="form-label small text-secondary mb-1" for="linePosition">Vị trí vạch (10–90%)</label>
+          <input type="number" class="form-control form-control-sm" id="linePosition" min="10" max="90" step="5" value="50">
+        </div>
+        <div class="col-sm-4">
+          <label class="form-label small text-secondary mb-1" for="videoMode">Tốc độ xử lý</label>
+          <select class="form-select form-select-sm" id="videoMode">
+            <option value="fast" selected>Nhanh (640px · khuyên dùng)</option>
+            <option value="accurate">Chuẩn xác cao (1280px + Tiled)</option>
+          </select>
+        </div>
+      </div>
+      <div class="d-flex align-items-center justify-content-between mt-3 gap-2 flex-wrap"><small
+          class="text-secondary">Video dài hoặc độ phân giải cao sẽ mất nhiều thời gian xử lý.</small>
+          <div class="d-flex gap-2 w-100 w-sm-auto">
+            <button class="btn btn-outline-danger px-3 d-none flex-fill flex-sm-grow-0" id="cancelVideoBtn" type="button"><i class="bi bi-stop-circle me-1"></i>Dừng kiểm tra</button>
+            <button class="btn btn-green px-4 flex-fill flex-sm-grow-0" id="analyzeVideoBtn" disabled><i class="bi bi-cpu me-2"></i>Phân tích video</button>
+          </div></div>
+      <div class="progress mt-3 d-none" id="videoProgress" style="height:6px">
+        <div class="progress-bar progress-bar-striped progress-bar-animated" style="width:100%"></div>
+      </div>
+      <div id="videoError" class="alert alert-danger mt-3 d-none"></div>
+
+      <div class="video-process-card mt-4" id="videoProcessCard">
+
+        <div class="mb-3">
+          <b>
+            <i class="bi bi-cpu text-green me-2"></i>
+            Quá trình xử lý video
+          </b>
+          <div class="small text-secondary mt-1">
+            Theo dõi các bước kiểm tra của AI
+          </div>
+        </div>
+
+        <div class="video-process-list">
+
+          <div class="video-process-step" data-step="0">
+            <div>
+              <b>1. Tiếp nhận video</b>
+              <small>Kiểm tra video tải lên</small>
+            </div>
+            <span class="step-state">Chờ xử lý</span>
+          </div>
+
+          <div class="video-process-step" data-step="1">
+            <div>
+              <b>2. Đọc khung hình</b>
+              <small>Tách các khung hình video</small>
+            </div>
+            <span class="step-state">Chờ xử lý</span>
+          </div>
+
+          <div class="video-process-step" data-step="2">
+            <div>
+              <b>3. AI nhận diện sản phẩm</b>
+              <small>Phân loại và gắn nhãn từng sản phẩm</small>
+            </div>
+            <span class="step-state">Chờ xử lý</span>
+          </div>
+
+          <div class="video-process-step" data-step="3">
+            <div>
+              <b>4. Xuất video kết quả</b>
+              <small>Lưu video đã nhận diện</small>
+            </div>
+            <span class="step-state">Chờ xử lý</span>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="panel-card h-100">
+      <div class="panel-heading">
+        <div>
+          <h5>Kết quả kiểm tra</h5>
+          <p>Video đầu ra có khung nhận diện từ AI</p>
+        </div>
+      </div>
+      <div id="videoResultEmpty" class="empty-state result-empty">
+        <div class="result-empty-icon"><i class="bi bi-camera-video"></i></div><b>Chưa có kết quả</b><span>Chọn video và
+          nhấn “Phân tích video”.</span>
+      </div>
+      <div id="videoResult" class="d-none"><video id="videoOutput" controls playsinline class="w-100 rounded mb-2"></video>
+        <div id="videoWarn" class="alert alert-warning small d-none">Trình duyệt chưa phát được video này (máy chưa có ffmpeg). Hãy chạy <code>pip install imageio-ffmpeg</code> rồi khởi động lại, hoặc tải video về xem bằng trình phát video.</div>
+        <a id="videoDownload" class="btn btn-sm btn-outline-green mb-3" download><i class="bi bi-download me-1"></i>Tải video kết quả</a>
+        <div class="video-legend mb-3"><span><i class="lg lg-green"></i>Khung xanh = tươi</span><span><i class="lg lg-red"></i>Khung đỏ = hỏng</span><span><i class="lg lg-yellow"></i>Vạch vàng = vạch đếm</span></div>
+        <div class="result-status-row"><span class="text-secondary small">ĐÁNH GIÁ CHẤT LƯỢNG</span><span
+            id="videoStatus" class="status-pill success">Đạt</span></div>
+        <div class="d-flex justify-content-between mt-3"><span>Số khung hình xử lý</span><b id="videoFrames">0</b></div>
+        <div class="d-flex justify-content-between mt-2"><span>Sản phẩm đã đếm qua vạch</span><b id="videoCount">0</b></div>
+        <div id="videoClasses" class="detection-list mt-3"></div><a href="{{ url_for('history_page') }}"
+          class="btn btn-outline-green w-100 mt-3">Xem lịch sử kiểm tra</a>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="panel-card mt-3"><b><i class="bi bi-info-circle text-green me-2"></i>Lưu ý</b>
+  <p class="text-secondary mb-0 mt-2">Nên sử dụng video ngắn, hình ảnh rõ nét và có đủ ánh sáng. Video được xử lý đúng như main.py: mỗi quả có khung và nhãn tươi/hỏng, được đếm một lần khi đi qua vạch vàng. Để chế độ “Tự động” nếu video đặt tên 1–6 như bộ video mẫu; với video khác hãy chọn hướng chuyển động cho khớp.</p>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/inspect_video.js') }}?v=6"></script>{% endblock %}

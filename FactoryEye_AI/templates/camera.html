@@ -1,0 +1,48 @@
+{% extends "base.html" %}{% block title %}Kiểm tra bằng camera · FruitQC AI{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow text-green">LIVE CAMERA</span><h1>Kiểm tra bằng camera</h1><p>Dùng camera của máy để nhận diện và phân loại tươi/hỏng theo thời gian thực.</p></div><span class="model-chip"><span class="live-dot"></span> YOLO + MOBILENET {% if model_ready %}READY{% else %}NOT READY{% endif %}</span></div>
+{% if not model_ready %}<div class="alert alert-warning border-0"><i class="bi bi-exclamation-triangle me-2"></i>{{ model_error }}</div>{% endif %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="panel-card">
+      <div class="panel-heading"><div><h5><i class="bi bi-camera-video text-green me-2"></i>Hình ảnh từ camera</h5><p id="camStatusText">Camera đang tắt</p></div></div>
+      <div id="camStage" class="cam-stage" data-roi="{{ default_roi }}">
+        <div class="cam-frame">
+          <video id="camVideo" autoplay playsinline muted></video>
+          <canvas id="camOverlay"></canvas>
+        </div>
+        <div id="camPlaceholder" class="text-center text-white-50 p-4" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
+          <i class="bi bi-camera-video-off" style="font-size:2.5rem"></i><div class="mt-2">Nhấn “Bật camera” để bắt đầu</div>
+        </div>
+      </div>
+      <div class="d-flex flex-wrap gap-2 align-items-end mt-3">
+        <button class="btn btn-green flex-fill flex-sm-grow-0" id="camStartBtn" {% if not model_ready %}disabled{% endif %}><i class="bi bi-camera-video me-2"></i>Bật camera</button>
+        <button class="btn btn-outline-danger d-none flex-fill flex-sm-grow-0" id="camStopBtn"><i class="bi bi-stop-circle me-2"></i>Tắt camera</button>
+        <button class="btn btn-outline-green flex-fill flex-sm-grow-0" id="camSaveBtn" disabled><i class="bi bi-save me-2"></i>Chụp &amp; lưu lịch sử</button>
+        <div class="cam-select-wrap ms-sm-auto">
+          <label class="form-label small text-secondary mb-1" for="camSelect">Chọn camera</label>
+          <select class="form-select form-select-sm" id="camSelect"><option value="">Camera mặc định</option></select>
+        </div>
+      </div>
+      <div id="camError" class="alert alert-danger mt-3 d-none"></div>
+      <div id="camSaved" class="alert alert-success mt-3 d-none"></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="panel-card h-100">
+      <div class="panel-heading"><div><h5>Kết quả trực tiếp</h5><p>Cập nhật theo từng khung hình</p></div><span class="panel-icon"><i class="bi bi-stars"></i></span></div>
+      <div class="result-status-row"><span class="text-secondary small">ĐÁNH GIÁ CHẤT LƯỢNG</span><span id="camStatus" class="status-pill success">—</span></div>
+      <div class="d-flex justify-content-between mt-3"><span>Số sản phẩm trong khung</span><b id="camCount">0</b></div>
+      <div class="d-flex justify-content-between mt-2"><span>Tươi</span><b id="camGood" class="text-success">0</b></div>
+      <div class="d-flex justify-content-between mt-2"><span>Hỏng</span><b id="camBad" class="text-danger">0</b></div>
+      <div class="d-flex justify-content-between mt-2"><span>Tốc độ</span><b id="camFps">—</b></div>
+      <div class="detection-list mt-3" id="camList"><div class="small text-secondary">Chưa có dữ liệu.</div></div>
+      <a href="{{ url_for('history_page') }}" class="btn btn-outline-green w-100 mt-3">Xem lịch sử kiểm tra</a>
+    </div>
+  </div>
+</div>
+<div class="panel-card mt-3"><b><i class="bi bi-info-circle text-green me-2"></i>Lưu ý</b>
+  <p class="text-secondary mb-0 mt-2">Trình duyệt sẽ hỏi quyền dùng camera, hãy chọn “Cho phép”. Camera chỉ hoạt động khi mở web bằng <code>http://127.0.0.1:5000</code> hoặc <code>localhost</code>. Đưa sản phẩm vào đủ sáng, không bị che khuất để kết quả chính xác hơn.</p>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/camera.js') }}?v=6"></script>{% endblock %}

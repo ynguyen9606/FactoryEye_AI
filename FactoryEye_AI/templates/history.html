@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% block title %}Lịch sử &amp; Báo cáo · FactoryEye AI{% endblock %}
+{% block top_title %}Lịch sử kiểm tra{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <span class="eyebrow text-green">INSPECTION REPORTS</span>
+    <h1>Lịch sử &amp; Báo cáo kiểm tra</h1>
+    <p>Tra cứu, xem lại video kết quả và xuất báo cáo của nhà máy.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('export_history_csv') }}" class="btn btn-outline-green btn-sm"><i class="bi bi-filetype-csv me-1"></i>Xuất CSV</a>
+    <a href="{{ url_for('export_history_json') }}" class="btn btn-outline-green btn-sm"><i class="bi bi-filetype-json me-1"></i>Xuất JSON</a>
+    {% if current_role in ('sysadmin', 'company_admin', 'qc_staff') %}
+    <a href="{{ url_for('camera') }}" class="btn btn-green btn-sm d-none d-md-inline-flex"><i class="bi bi-plus-lg me-1"></i>Kiểm tra mới</a>
+    {% endif %}
+    {% if history and current_role in ('sysadmin', 'company_admin') %}
+    <form method="POST" action="{{ url_for('clear_history') }}" class="d-none d-md-inline-flex"
+          onsubmit="return confirm('Bạn có chắc chắn muốn xóa toàn bộ lịch sử và dữ liệu kiểm tra không?');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-danger btn-sm" type="submit"><i class="bi bi-trash3 me-1"></i>Làm mới tất cả</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="panel-card mb-3">
+  <form method="GET" class="row g-2 align-items-end">
+    <div class="col-12 col-md-5">
+      <label class="form-label mb-1">Tìm kiếm theo sản phẩm / mã</label>
+      <input type="text" class="form-control" name="q" value="{{ q }}" placeholder="Ví dụ: Táo, Chuối, mã ID...">
+    </div>
+    <div class="col-6 col-md-3">
+      <label class="form-label mb-1">Trạng thái</label>
+      <select class="form-select" name="status">
+        <option value="">Tất cả</option>
+        <option value="Đạt" {% if status_filter == 'Đạt' %}selected{% endif %}>Đạt</option>
+        <option value="Không đạt" {% if status_filter == 'Không đạt' %}selected{% endif %}>Không đạt</option>
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label mb-1">Nguồn</label>
+      <select class="form-select" name="type">
+        <option value="">Tất cả</option>
+        <option value="video" {% if type_filter == 'video' %}selected{% endif %}>Video</option>
+        <option value="camera" {% if type_filter == 'camera' %}selected{% endif %}>Camera</option>
+      </select>
+    </div>
+    <div class="col-12 col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-green flex-fill">Lọc</button>
+      <a href="{{ url_for('history_page') }}" class="btn btn-outline-secondary">Xóa lọc</a>
+    </div>
+  </form>
+</div>
+
+<div class="panel-card">
+  <div class="panel-heading">
+    <div>
+      <h5>Danh sách báo cáo kiểm tra</h5>
+      <p>{{ history|length }} lượt kiểm tra</p>
+    </div>
+  </div>
+
+  {% if history %}
+  <div class="table-responsive">
+    <table class="table align-middle custom-table">
+      <thead>
+        <tr>
+          <th>STT</th>
+          <th>Loại</th>
+          <th>Sản phẩm</th>
+          <th>Thời gian</th>
+          <th>Số phát hiện</th>
+          <th>Trạng thái</th>
+          <th>Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in history %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td>
+            {% if item.type == 'video' %}
+              <span class="badge bg-info">Video</span>
+            {% elif item.type == 'camera' %}
+              <span class="badge bg-success">Camera</span>
+            {% else %}
+              <span class="badge bg-secondary">Ảnh</span>
+            {% endif %}
+          </td>
+          <td class="fw-semibold">{{ item.main_label }}</td>
+          <td>{{ item.time }}</td>
+          <td>{{ item.count }}</td>
+          <td>
+            <span class="status-pill {{ 'success' if item.status == 'Đạt' else 'danger' }}">{{ item.status }}</span>
+          </td>
+          <td class="d-flex gap-1 align-items-center">
+            <button type="button" class="btn btn-sm btn-outline-green text-nowrap btn-view-record"
+                    data-record='{{ item|tojson|forceescape }}'>
+              <i class="bi {{ 'bi-play-circle' if item.result else 'bi-eye' }} me-1"></i>{{ 'Xem video' if item.result else 'Chi tiết' }}
+            </button>
+            {% if current_role in ('sysadmin', 'company_admin', 'qc_staff') %}
+            <form method="POST" action="{{ url_for('delete_history_item', record_id=item.id) }}" class="d-none d-md-inline-block"
+                  onsubmit="return confirm('Bạn có chắc chắn muốn xóa lượt kiểm tra này?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="bi bi-clock-history"></i>
+    <b>Không có báo cáo phù hợp</b>
+    <span>Các kết quả kiểm tra sẽ xuất hiện tại đây.</span>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Modal xem lại video & chi tiết kết quả -->
+<div class="modal fade" id="recordDetailModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="modalRecordTitle">Chi tiết phiên kiểm tra</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <div class="modal-body">
+        <div id="modalVideoWrap" class="d-none mb-3">
+          <video id="modalVideoPlayer" controls playsinline class="w-100 rounded bg-dark" style="max-height:420px"></video>
+          <div class="mt-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span class="small text-secondary" id="modalVideoMeta"></span>
+            <a id="modalVideoDownload" class="btn btn-sm btn-outline-green" download><i class="bi bi-download me-1"></i>Tải video kết quả</a>
+          </div>
+        </div>
+        <div id="modalSummaryRow" class="d-flex flex-wrap gap-3 mb-2 small"></div>
+        <div id="modalDetections" class="border-top pt-2"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const modalEl = document.getElementById('recordDetailModal');
+  const videoEl = document.getElementById('modalVideoPlayer');
+  if (!modalEl) return;
+  const bsModal = new bootstrap.Modal(modalEl);
+
+  function esc(v) {
+    return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  document.querySelectorAll('.btn-view-record').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const rec = JSON.parse(btn.getAttribute('data-record'));
+      document.getElementById('modalRecordTitle').textContent = `${rec.main_label || 'Phiên kiểm tra'} · ${rec.time || ''}`;
+      const vWrap = document.getElementById('modalVideoWrap');
+      if (rec.result) {
+        const src = `/static/${rec.result}`;
+        videoEl.src = src;
+        videoEl.load();
+        document.getElementById('modalVideoDownload').href = src;
+        document.getElementById('modalVideoMeta').textContent =
+          `Khung hình: ${rec.frames || '—'} · Thời gian xử lý: ${rec.processing_sec ? rec.processing_sec + 's' : '—'}`;
+        vWrap.classList.remove('d-none');
+      } else {
+        videoEl.pause();
+        videoEl.removeAttribute('src');
+        vWrap.classList.add('d-none');
+      }
+
+      document.getElementById('modalSummaryRow').innerHTML = `
+        <span>Mã: <code>${esc(rec.id)}</code></span>
+        <span>Trạng thái: <b>${esc(rec.status)}</b></span>
+        <span>Tổng: <b>${rec.count ?? 0}</b></span>
+        <span class="text-success">Tươi: <b>${rec.good ?? 0}</b></span>
+        <span class="text-danger">Hỏng: <b>${rec.bad ?? 0}</b></span>
+        <span>Chưa rõ: <b>${rec.unknown ?? 0}</b></span>
+      `;
+      const dets = rec.detections || [];
+      document.getElementById('modalDetections').innerHTML = dets.length
+        ? dets.map(d => `<div class="d-flex justify-content-between py-1 border-bottom small"><span>${esc(d.label)}</span><b>${d.count !== undefined ? d.count : (d.confidence ? d.confidence + '%' : '')}</b></div>`).join('')
+        : '<div class="small text-secondary">Không có chi tiết phát hiện.</div>';
+      bsModal.show();
+    });
+  });
+
+  modalEl.addEventListener('hidden.bs.modal', () => {
+    videoEl.pause();
+    videoEl.removeAttribute('src');
+  });
+})();
+</script>
+{% endblock %}

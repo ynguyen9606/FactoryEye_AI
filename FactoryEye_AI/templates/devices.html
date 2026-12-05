@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Quản lý thiết bị · FactoryEye AI{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><span class="eyebrow text-green">SESSION MANAGEMENT</span><h1>Quản lý thiết bị &amp; Phiên đăng nhập</h1><p>Kiểm tra các thiết bị đã đăng nhập và thu hồi phiên từ xa.</p></div>
+  <form method="POST" onsubmit="return confirm('Đăng xuất khỏi tất cả thiết bị?');">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="revoke_all">
+    <button class="btn btn-danger btn-sm" type="submit"><i class="bi bi-power me-1"></i>Đăng xuất tất cả thiết bị</button>
+  </form>
+</div>
+
+<div class="panel-card">
+  <div class="table-responsive">
+    <table class="table align-middle custom-table">
+      <thead><tr><th>Thiết bị / Trình duyệt</th><th>IP</th><th>Đăng nhập lúc</th><th>Hoạt động cuối</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+      <tbody>
+        {% for s in sessions %}
+        <tr>
+          <td class="small">{{ s.device_name }}</td>
+          <td>{{ s.ip_address }}</td>
+          <td>{{ s.created_at }}</td>
+          <td>{{ s.last_seen }}</td>
+          <td>
+            {% if s.revoked %}<span class="status-pill danger">Đã thu hồi</span>
+            {% elif s.session_id == current_sid %}<span class="status-pill success">Phiên hiện tại</span>
+            {% else %}<span class="status-pill success">Đang hoạt động</span>{% endif %}
+          </td>
+          <td>
+            {% if not s.revoked %}
+            <form method="POST">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="action" value="revoke">
+              <input type="hidden" name="session_id" value="{{ s.session_id }}">
+              <button class="btn btn-sm btn-outline-danger" type="submit">Thu hồi</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Báo cáo &amp; Thống kê · FactoryEye AI{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><span class="eyebrow text-green">REPORTS &amp; ANALYTICS</span><h1>{{ t('reports_title') }}</h1><p>{{ t('sqlite_real') }}</p></div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('export_history_csv') }}" class="btn btn-outline-green btn-sm"><i class="bi bi-filetype-csv me-1"></i>{{ t('export_csv') }}</a>
+    <a href="{{ url_for('export_history_excel') }}" class="btn btn-outline-green btn-sm"><i class="bi bi-file-earmark-excel me-1"></i>{{ t('export_excel') }}</a>
+    <a href="{{ url_for('export_history_json') }}" class="btn btn-outline-green btn-sm"><i class="bi bi-filetype-json me-1"></i>{{ t('export_json') }}</a>
+    <button type="button" onclick="window.print()" class="btn btn-green btn-sm"><i class="bi bi-printer me-1"></i>{{ t('print_pdf') }}</button>
+  </div>
+</div>
+
+<div class="panel-card mb-3">
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('reports_page', period='all') }}" class="btn btn-sm {{ 'btn-green' if period == 'all' else 'btn-outline-secondary' }}">{{ t('filter_all') }}</a>
+    <a href="{{ url_for('reports_page', period='day') }}" class="btn btn-sm {{ 'btn-green' if period == 'day' else 'btn-outline-secondary' }}">{{ t('filter_day') }}</a>
+    <a href="{{ url_for('reports_page', period='week') }}" class="btn btn-sm {{ 'btn-green' if period == 'week' else 'btn-outline-secondary' }}">{{ t('filter_week') }}</a>
+    <a href="{{ url_for('reports_page', period='month') }}" class="btn btn-sm {{ 'btn-green' if period == 'month' else 'btn-outline-secondary' }}">{{ t('filter_month') }}</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-top"><span>Số phiên</span></div><div class="stat-number">{{ stats.sessions_count }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-top"><span>Tổng sản phẩm</span></div><div class="stat-number">{{ stats.total_products }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-top"><span>Đạt chất lượng</span></div><div class="stat-number text-success">{{ stats.good_rate }}%</div></div></div>
+  <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-top"><span>Tỷ lệ lỗi</span></div><div class="stat-number text-danger">{{ stats.bad_rate }}%</div></div></div>
+</div>
+
+<div class="panel-card">
+  <div class="panel-heading"><div><h5>Chi tiết các phiên kiểm tra</h5><p>{{ history|length }} bản ghi</p></div></div>
+  {% if history %}
+  <div class="table-responsive">
+    <table class="table align-middle custom-table">
+      <thead><tr><th>Mã</th><th>Nguồn</th><th>Sản phẩm chính</th><th>Thời gian</th><th>Tươi</th><th>Hỏng</th><th>Chưa rõ</th><th>Trạng thái</th></tr></thead>
+      <tbody>
+        {% for item in history %}
+        <tr>
+          <td><code>{{ item.id }}</code></td>
+          <td>{{ item.type }}</td>
+          <td class="fw-semibold">{{ item.main_label }}</td>
+          <td>{{ item.time }}</td>
+          <td class="text-success fw-bold">{{ item.good or 0 }}</td>
+          <td class="text-danger fw-bold">{{ item.bad or 0 }}</td>
+          <td>{{ item.unknown or 0 }}</td>
+          <td><span class="status-pill {{ 'success' if item.status == 'Đạt' else 'danger' }}">{{ item.status }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<div class="empty-state"><i class="bi bi-bar-chart"></i><b>Chưa có dữ liệu trong khoảng thời gian này</b></div>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Bảo mật hai yếu tố · FactoryEye AI{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><span class="eyebrow text-green">TWO-FACTOR SECURITY</span><h1>Bảo mật hai yếu tố (TOTP)</h1><p>Bảo vệ tài khoản bằng mã xác thực 6 số mỗi 30 giây.</p></div>
+</div>
+
+{% if new_recovery %}
+<div class="alert alert-warning">
+  <b>Lưu ngay 6 mã khôi phục dùng một lần (chỉ hiển thị một lần):</b>
+  <div class="d-flex flex-wrap gap-2 mt-2">
+    {% for c in new_recovery %}<code class="p-2 bg-white border rounded text-dark">{{ c }}</code>{% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="panel-card" style="max-width:680px">
+  {% if user.mfa_enabled %}
+  <div class="d-flex align-items-center gap-2 mb-3"><span class="status-pill success">Đang bật 2FA</span></div>
+  <p class="text-secondary small">Tài khoản của bạn được bảo vệ bằng TOTP (chống dùng lại mã và giới hạn 5 lần nhập sai). Để tắt 2FA, hãy nhập mật khẩu xác nhận:</p>
+  <form method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="disable">
+    <div class="mb-3"><label class="form-label">Mật khẩu hiện tại</label><input class="form-control" type="password" name="password" required></div>
+    <button class="btn btn-danger" type="submit">Tắt bảo mật 2FA</button>
+  </form>
+  {% else %}
+  <div class="d-flex align-items-center gap-2 mb-3"><span class="status-pill danger">Chưa bật 2FA</span></div>
+  <p class="small">1. Quét mã QR bên dưới bằng Google Authenticator / Microsoft Authenticator (hoặc nhập thủ công Secret Key):</p>
+  <div class="p-3 bg-light rounded border mb-3 d-flex flex-wrap align-items-center gap-4">
+    <div id="qrBox" class="bg-white p-2 rounded border" style="width:156px;height:156px"></div>
+    <div class="flex-grow-1" style="min-width:200px">
+      <div class="small text-secondary">Khóa bí mật (Secret Key):</div>
+      <code class="fs-6 fw-bold user-select-all">{{ pending_secret }}</code>
+      <div class="small text-secondary mt-2">URI cấu hình:</div>
+      <code class="small text-break user-select-all">{{ otpauth_uri }}</code>
+    </div>
+  </div>
+  <form method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="enable">
+    <div class="mb-3"><label class="form-label">2. Xác nhận mật khẩu hiện tại</label><input class="form-control" type="password" name="password" autocomplete="current-password" required></div>
+    <div class="mb-3"><label class="form-label">3. Nhập mã OTP 6 số đang hiển thị trên ứng dụng</label><input class="form-control" name="otp" maxlength="6" inputmode="numeric" autocomplete="one-time-code" required></div>
+    <button class="btn btn-green" type="submit">Kích hoạt 2FA</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% if not user.mfa_enabled and otpauth_uri %}
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const el = document.getElementById('qrBox');
+  if (el && window.QRCode) {
+    new QRCode(el, { text: {{ otpauth_uri|tojson }}, width: 138, height: 138, correctLevel: QRCode.CorrectLevel.M });
+  }
+});
+</script>
+{% endif %}
+{% endblock %}

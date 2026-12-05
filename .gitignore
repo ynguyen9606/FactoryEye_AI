@@ -1,0 +1,15 @@
+# Môi trường ảo và cache Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# File bảo mật và database cục bộ (nếu không muốn đẩy dữ liệu test)
+.secret_key
+*.db
+*.sqlite3
+
+# Bỏ qua video kết quả test và model quá nặng (>100MB)
+static/results/
+*.pt
+*.onnx
+*.weights
