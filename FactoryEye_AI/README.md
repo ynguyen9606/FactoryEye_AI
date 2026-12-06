@@ -39,7 +39,7 @@ python -m venv .venv
 ```
 
 1. Đợi terminal báo `Đã nạp model (YOLO + MobileNetV3)` và mở [http://127.0.0.1:5000](http://127.0.0.1:5000). Ứng dụng tự chọn GPU khi PyTorch nhận được CUDA, hoặc dùng CPU.
-2. Đăng nhập bằng tài khoản đã lưu trong `fruitqc.db`. Với cơ sở dữ liệu mới, mã doanh nghiệp mặc định là `default`, tên đăng nhập là `admin`, mật khẩu demo là `admin123` nếu chưa đặt biến `FACTORYEYE_INIT_PW`. Đổi mật khẩu theo yêu cầu ở lần đăng nhập đầu.
+2. Đăng nhập bằng tài khoản đã lưu trong `fruitqc.db`. Với cơ sở dữ liệu mới, mã doanh nghiệp mặc định là `default`, tên đăng nhập là `admin`, mật khẩu demo là `admin1234` nếu chưa đặt biến `FACTORYEYE_INIT_PW`. Đổi mật khẩu theo yêu cầu ở lần đăng nhập đầu.
 3. Ở **Kiểm tra video**, chọn clip MP4, MOV, AVI hoặc MKV. Chỉnh hướng và vị trí vạch đếm rồi bấm **Phân tích video**. Mỗi yêu cầu tải lên có giới hạn 300 MiB. Dùng clip ngắn khi demo trên CPU.
 4. Ở **Camera**, cấp quyền camera cho trình duyệt rồi thử đưa trái cây vào khung hình. Ở **Lịch sử** hoặc **Báo cáo**, xem kết quả đã lưu và xuất báo cáo CSV, Excel hoặc JSON bằng tài khoản có quyền.
 5. Nhấn `Ctrl+C` tại terminal để dừng server.
